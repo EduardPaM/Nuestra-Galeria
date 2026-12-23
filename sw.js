@@ -1,5 +1,5 @@
 // Guarda la app en el teléfono para que abra sin conexión.
-const V = 'galeria-7646f613';
+const V = 'galeria-c71cfa39';
 const BASE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'nube.js', 'firebase-config.js', 'vendor/firebase/firebase.min.js', 'vendor/three/three.module.min.js', 'vendor/three/RoomEnvironment.js', 'vendor/three/BufferGeometryUtils.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('galeria-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
