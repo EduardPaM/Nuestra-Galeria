@@ -37,7 +37,7 @@ const borrar = async ruta => { const p = fb.deleteDoc(ref(ruta)); p.catch(() => 
 /* ---- entrar, crear y salir ---- */
 export async function entrar(codigo) { // true si existe una galería con ese código
   await abrirFs(); await usar(await derivar(codigo));
-  const d = await plazo(fb.getDocFromServer(ref('datos/settings')), 15000, SIN).catch(e => { throw e.code === 'unavailable' ? new Error(SIN) : e; });
+  const d = await plazo(fb.getDocFromServer(ref('datos/settings')), 15000, SIN).catch(e => { throw e.code === 'unavailable' || e.code === 'plazo' ? new Error(navigator.onLine ? 'La galería no responde. Revisa tu internet; si es la primera vez, confirma que la base de datos Firestore ya está creada.' : SIN) : e; });
   if (!d.exists()) return false; await abrirJ('datos/settings', d.data()); return true;
 }
 export async function crear(ajustes) { await plazo(fb.setDoc(ref('datos/settings'), await cerrar('datos/settings', enc.encode(JSON.stringify(ajustes)))), 15000, SIN); }

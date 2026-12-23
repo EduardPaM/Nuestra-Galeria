@@ -2887,7 +2887,7 @@ async function acceso() {
       if (nueva.v) { if (hay) throw new Error('Ese código ya está en uso. Elige otro.'); await migrar(t => { er.textContent = t; }, $('aNom').value.trim()); }
       else if (!hay) throw new Error('No hay ninguna galería con ese código. Revísalo e intenta de nuevo.');
       nube.recordar(); location.reload(); return;
-    } catch (x) { er.textContent = x?.code === 'permission-denied' ? 'La base de datos no permite entrar todavía. Falta publicar las reglas de Firebase.' : x?.message || 'No se pudo entrar.'; }
+    } catch (x) { er.textContent = x?.code === 'permission-denied' ? 'Firebase no permite entrar todavía: falta publicar las reglas en Firestore.' : ['not-found', 'failed-precondition'].includes(x?.code) ? 'Falta crear la base de datos Firestore en Firebase.' : x?.message || 'No se pudo entrar.'; }
     b.disabled = $('aOtra').disabled = false;
   };
 }
