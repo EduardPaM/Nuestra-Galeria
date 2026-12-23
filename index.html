@@ -877,7 +877,7 @@ function fadeCanvas() { const c = cv(8, 128), x = c.getContext('2d'), g = x.crea
 
 /* ---------------- Escena ---------------- */
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 // una luz que no llega a un punto no se calcula ahí: misma imagen, mucho menos trabajo por píxel
 { const C = THREE.ShaderChunk, q = 'dot( geometryNormal, directLight.direction ) > 0.0'; C.lights_fragment_begin = C.lights_fragment_begin.replaceAll('RE_Direct( directLight,', `if ( directLight.visible && ${q} ) RE_Direct( directLight,`).replaceAll('( directLight.visible && receiveShadow )', `( directLight.visible && receiveShadow && ${q} )`); }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -886,7 +886,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0c0608'); scene.fog = new THREE.Fog('#0c0608', 20, 75);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const roomEnv = pmrem.fromScene(new RoomEnvironment(), .04).texture; scene.environment = roomEnv;
-const camera = new THREE.PerspectiveCamera(60, 1, .1, 140);
+const camera = new THREE.PerspectiveCamera(60, 1, .18, 140);
 const hemi = new THREE.HemisphereLight('#ffe9d6', '#3a1c22', .6); scene.add(hemi);
 
 /* Luces: un número fijo de luces con sombra viaja a los cuadros y lámparas más cercanos y se funde al cambiar */
@@ -2042,9 +2042,9 @@ function runLights(ref, dt, eye = ref) {
   { const r0 = clamp(rowOf(eye), -1.6, last); if (snapLights || Math.abs(r0 - midRow) > .56) midRow = Math.round(r0); }
   const inRow = z => Math.abs(Math.round(rowOf(z)) - midRow) <= ALC, signOn = eye - Z1 < SIGN_ON;
   const cl = near(ceilLamps.filter(v => inRow(v.z))), sc = signOn ? lamps.filter(v => v.pair) : [];
-  runPool(bulbs, [...sc, ...cl].map(v => ({ key: v, I: I * (v.pair ? .5 : .40 * lz.omni * (1 + (lz.fl || 0) * .45 * flick(tm, lampPhase(v.z)))), place: l => { l.color.set(S.lampColor); l.position.copy(v); } })), dt);
+  runPool(bulbs, [...sc, ...cl].map(v => ({ key: v, I: I * (v.pair ? .5 : .40 * lz.omni * (1 + (lz.fl || 0) * .10 * flick(tm * .5, lampPhase(v.z)))), place: l => { l.color.set(S.lampColor); l.position.copy(v); } })), dt);
   { const two = bulbs.filter(p => sconceV.includes(p.key)), k = two.length === 2 ? Math.min(two[0].k, two[1].k) : 0; for (const p of two) { p.k = k; p.l.intensity = p.I * k; } signU?.au.forEach(m => { m.opacity = .1 * k; }); signU?.sc.forEach(m => { m.emissiveIntensity = 2 * k; }); }
-  runPool(downs, cl.map(v => ({ key: v, I: I * 3.4 * lz.down * (1 + (lz.fl || 0) * .35 * flick(tm, lampPhase(v.z))), place: l => { l.color.set(S.lampColor); l.angle = lz.ang || 1.15; l.penumbra = lz.ang ? .95 : .9; l.position.set(0, v.src - .1, v.z); l.target.position.set(0, 0, v.z); } })), dt);
+  runPool(downs, cl.map(v => ({ key: v, I: I * 3.4 * lz.down, place: l => { l.color.set(S.lampColor); l.angle = lz.ang || 1.15; l.penumbra = lz.ang ? .95 : .9; l.position.set(0, v.src - .1, v.z); l.target.position.set(0, 0, v.z); } })), dt);
   ceilLamps.forEach((v, i) => { const e = pk(bulbs, v), d = pk(downs, v); if (e === v.e && d === v.d) return; v.e = e; v.d = d; for (const q of v.em) q.m.emissiveIntensity = q.b * e; for (const f of lampFx) f(i, e, d); });
   const all = frameGroups.filter(g => g?.userData.light).map(g => g.userData);
   for (const u of all) { const t = Math.abs((u.slot >> 1) - midRow) <= ALC ? 1 : 0; u.e = u.e === undefined || snapLights ? t : u.e + clamp(t - u.e, -dt * 3, dt * 3); }
@@ -2053,14 +2053,14 @@ function runLights(ref, dt, eye = ref) {
   if (signU?.light && signOn) want.push({ d: -1, sign: true });
   runPool(spots, want.sort((a, b) => a.d - b.d).map(({ u, sign }) => sign ? { key: 'letrero', I: 8 + S.sign.lightI * 34, place: l => {
     l.color.set(S.sign.lightColor); l.position.set(0, 4.75, Z1 + 2.4); l.target.position.set(0, signU.cy - .1, Z1); l.angle = clamp(Math.atan((signU.half + .3) / l.position.distanceTo(aim.copy(l.target.position))), .3, .9);
-  } } : ({ key: u.slot, I: (6 + u.I * 26) * u.e * (u.fuerza || 1) * (1 + (u.fl || 0) * .4 * flick(tm, u.slot * 3.1)), place: l => {
+  } } : ({ key: u.slot, I: (6 + u.I * 26) * u.e * (u.fuerza || 1), place: l => {
     const q = slotPos(u.slot); l.color.set(u.color);
     l.position.set(q.x - q.sd * 2.1, 4.75, q.z + .35); l.target.position.set(q.x, u.cy - .1, q.z);
     l.angle = clamp(Math.atan((u.half + .45) / l.position.distanceTo(aim.copy(l.target.position))), .3, .8);
   } })), dt);
   for (const u of all) { // la luz pintada cede ante la luz real
     const k = u.e ? pk(spots, u.slot) : 0; if (!u.e && u.e0 === 0) continue; if (u.e !== u.e0) { u.on?.(u.e); u.e0 = u.e; }
-    u.pm.emissiveIntensity = .12 + (u.lit - .12) * u.e - u.lit * .72 * k * u.e; if (u.glow) u.glow.visible = u.e > 0; if (u.glow) u.glow.opacity = u.glowI * u.e * (1 - (1 - (u.keep ?? .2)) * k) * (1 + (u.fl || 0) * .5 * flick(tm, u.slot * 3.1));
+    u.pm.emissiveIntensity = .12 + (u.lit - .12) * u.e - u.lit * .72 * k * u.e; if (u.glow) u.glow.visible = u.e > 0; if (u.glow) u.glow.opacity = u.glowI * u.e * (1 - (1 - (u.keep ?? .2)) * k) * (1 + (u.fl || 0) * .15 * flick(tm * .5, u.slot * 3.1));
   }
   if (signU?.bar) signU.bar.emissiveIntensity = 3 * pk(spots, 'letrero');
   shadowsDirty = snapLights = false;
@@ -2153,18 +2153,20 @@ function resize() {
   haloH.value = h * renderer.getPixelRatio() / 2; camera.aspect = w / h; camera.fov = w < h ? 80 : 62; camera.updateProjectionMatrix();
 }
 fixHalo = () => { haloH.value = innerHeight * renderer.getPixelRatio() / 2; }; addEventListener('resize', resize); resize();
-/* Ritmo: se dibuja en todos los cuadros (saltarse algunos con un panel abierto hacía parpadear la imagen en teléfonos); solo en pantallas de 120 Hz se dibuja uno de cada dos. */
-const ritmo = { raf: 0, hz: 16, last: 0, n: 0, sum: 0, ok: 0, t0: 0, up: 0 };
+/* Ritmo: 60 imágenes por segundo. En pantallas de 120 Hz se dibuja una de cada dos, y la última se conserva (preserveDrawingBuffer) para que nunca se vea un hueco. */
+const ritmo = { raf: 0, hz: 16, doble: false, last: 0, n: 0, sum: 0, t0: 0, z: 0, x: 0, yaw: 0 };
 function toca(t) {
   const d = t - ritmo.raf; ritmo.raf = t; if (d > 2 && d < 60) ritmo.hz += (Math.min(d, 20) - ritmo.hz) * .05;
-  if (t - ritmo.last < (ritmo.hz < 9.5 ? 13.5 : 0)) return false;
-  const w = t - ritmo.last; ritmo.last = t; if (!locked && !booting && !document.hidden) medir(t, w); else ritmo.n = ritmo.sum = 0; return true;
+  if (ritmo.hz < 9.2) ritmo.doble = true; else if (ritmo.hz > 13) ritmo.doble = false;
+  if (ritmo.doble && t - ritmo.last < 13.5) return false;
+  const w = t - ritmo.last; ritmo.last = t;
+  const anda = Math.abs(P.z - ritmo.z) + Math.abs(P.x - ritmo.x) + Math.abs(camYaw - ritmo.yaw) > 1e-4; ritmo.z = P.z; ritmo.x = P.x; ritmo.yaw = camYaw;
+  if (anda && !locked && !booting && !openSheet && view === null && !document.hidden) medir(t, w); else ritmo.n = ritmo.sum = 0; return true;
 }
-function medir(t, w) { // cada 40 cuadros seguidos decide si conviene cambiar la nitidez
+function medir(t, w) { // solo al caminar o girar, y solo hacia abajo: con la imagen quieta la nitidez no cambia nunca
   if (w > 250) { ritmo.n = ritmo.sum = 0; return; } ritmo.t0 ||= t; if (t - ritmo.t0 < 2500) return;
   ritmo.sum += w; if (++ritmo.n < 40) return; const m = ritmo.sum / ritmo.n; ritmo.n = ritmo.sum = 0;
-  if (m > 25) { ritmo.ok = 0; if (ratioNow > (quality === 'alta' ? 1.25 : 1) + .01 && esc < 3) { esc++; ritmo.up++; LS.set('nitidez', esc); setRatio(); } else if (m > 34 && !ahorro) { ahorro = true; aligerar(); } }
-  else if (m < 18.5 && esc && ritmo.up < 3 && ++ritmo.ok > 20) { ritmo.ok = 0; esc--; LS.set('nitidez', esc); setRatio(); }
+  if (m > 25) { if (ratioNow > (quality === 'alta' ? 1.25 : 1) + .01 && esc < 3) { esc++; LS.set('nitidez', esc); setRatio(); } else if (m > 34 && !ahorro) { ahorro = true; aligerar(); } }
 }
 renderer.setAnimationLoop(() => { if (!hall || !toca(performance.now())) return; const dt = Math.min(clock.getDelta(), .05); update(dt); listen(performance.now()); runLod(performance.now());
   skyT.value = (skyT.value + dt) % 3600; runFlare(dt);
@@ -2532,7 +2534,15 @@ function chain(ctx) {
   const hp = BQ('highpass', 95); input.connect(hp).connect(BQ('lowpass', 7500)).connect(send); wet.connect(master);
   master.connect(lim).connect(ctx.destination);
   const a = { ctx, input, master, dry, wet, send, pan, conv: null };
+  if (movil) { // eco ligero: un choque corto de 0,2 s y dieciséis líneas que se realimentan. El eco largo por convolución se calcula aparte y llega tarde cuando el teléfono dibuja: eso cortaba la música
+    const c = ctx.createConvolver(), sr = ctx.sampleRate, n = Math.floor(sr * .2), b = ctx.createBuffer(2, n, sr); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.exp(-i / (sr * .06)) * Math.min(1, i / (sr * .012)); } c.buffer = b;
+    const sp = ctx.createChannelSplitter(2), sum = G(-2 / 16), out = [G(3), G(3)], me = ctx.createChannelMerger(2), D = [.0613, .0683, .0757, .0829, .0907, .0983, .1069, .1153, .1229, .1307, .1399, .1487, .1579, .1663, .1759, .1871], L = [], osc = ctx.createOscillator(), prof = [G(.00022), G(-.00022)]; osc.frequency.value = .37; prof.forEach(g => osc.connect(g)); osc.start();
+    send.connect(c).connect(sp);
+    D.forEach((d, i) => { const e = ctx.createDelay(.25), q = BQ('lowpass', 3600), f = G(.8), en = G(i % 4 < 2 ? 1 : -1); e.delayTime.value = d; prof[(i >> 1) % 2].connect(e.delayTime); q.Q.value = -3; sp.connect(en, i % 2); en.connect(e); e.connect(q).connect(f); f.connect(sum); f.connect(e); sum.connect(e); f.connect(out[i % 2]); L.push([f, d]); });
+    out[0].connect(me, 0, 0); out[1].connect(me, 0, 1); me.connect(wet); a.lineas = L;
+  }
   a.room = T => {
+    if (a.lineas) { const t = ctx.currentTime; for (const [f, d] of a.lineas) f.gain.setTargetAtTime(Math.pow(10, -3 * d / (T * 1.05)), t, .15); return; }
     const c = ctx.createConvolver(), g = G(0), t = ctx.currentTime, old = a.conv; c.buffer = impulse(ctx, T); send.connect(c).connect(g).connect(wet);
     if (old) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .8); old.g.gain.setValueAtTime(1, t); old.g.gain.linearRampToValueAtTime(0, t + .8); setTimeout(() => { old.c.disconnect(); old.g.disconnect(); }, 1200); } else g.gain.value = 1;
     a.conv = { c, g };
@@ -2543,7 +2553,7 @@ function chain(ctx) {
 }
 function audio() {
   if (ac) return ac;
-  ac = chain(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: movil ? 'playback' : 'balanced' })); // margen amplio: el sonido no se corta aunque el teléfono esté ocupado dibujando
+  ac = chain(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: movil ? .18 : 'balanced' })); // margen amplio: el sonido no se corta aunque el teléfono esté ocupado dibujando
   ac.room(roomT()); ac.ctx.createMediaElementSource(el).connect(ac.input);
   ac.vol(LS.get('vol', .7)); ac.echo(LS.get('nave-eco', .7));
   return ac;
