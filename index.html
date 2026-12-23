@@ -1371,7 +1371,7 @@ function driftSky() {
   const t = skyT.value;
   if (S.ceil !== 'claro') { skyU.uRot.value = S.ceil === 'lluvia' ? t / 1200 : t / 3600; return; }
   const d = sunDir(); skyS.copy(d); skyU.uRot.value = photoRot(d);
-  if (sunL && Math.abs(t - sunT) > .8) { sunT = t; aimSun(d); }
+  if (sunL && Math.abs(t - sunT) > .2) { sunT = t; aimSun(d); }
 }
 /* ---------- llanuras (cualquier cielo, sin paredes) ---------- */
 // luz del campo según el cielo · L: sol o luna · A/B: luz del cielo en el suelo y en la hierba · N: sombra de las nubes · V: viento · M: brillo de hoja mojada · F: hasta dónde se ve · T: tono de la hierba · D: cuánto pierde de color
@@ -2153,14 +2153,12 @@ function resize() {
   haloH.value = h * renderer.getPixelRatio() / 2; camera.aspect = w / h; camera.fov = w < h ? 80 : 62; camera.updateProjectionMatrix();
 }
 fixHalo = () => { haloH.value = innerHeight * renderer.getPixelRatio() / 2; }; addEventListener('resize', resize); resize();
-/* Ritmo: 60 por segundo al moverse. Con la cámara quieta y nada que se note (portada, panel abierto, cuadro abierto o sala cerrada) bastan 30; en pantallas de 120 Hz no se dibuja el doble. */
-const still = { p: new THREE.Vector3(), q: new THREE.Quaternion(), t: 0 }, ritmo = { raf: 0, hz: 16, last: 0, n: 0, sum: 0, ok: 0, t0: 0, up: 0 };
+/* Ritmo: se dibuja en todos los cuadros (saltarse algunos con un panel abierto hacía parpadear la imagen en teléfonos); solo en pantallas de 120 Hz se dibuja uno de cada dos. */
+const ritmo = { raf: 0, hz: 16, last: 0, n: 0, sum: 0, ok: 0, t0: 0, up: 0 };
 function toca(t) {
   const d = t - ritmo.raf; ritmo.raf = t; if (d > 2 && d < 60) ritmo.hz += (Math.min(d, 20) - ritmo.hz) * .05;
-  const c = camera; if (still.p.distanceToSquared(c.position) > 1e-7 || Math.abs(still.q.dot(c.quaternion)) < 1 - 1e-8) { still.p.copy(c.position); still.q.copy(c.quaternion); still.t = t; }
-  const lento = !booting && (locked || (t - still.t > 900 && (openSheet || view !== null || CIELOS[S.ceil].k === undefined))), min = lento ? 31 : ritmo.hz < 9.5 ? 15 : 0;
-  if (t - ritmo.last < min - 1.5) return false;
-  const w = t - ritmo.last; ritmo.last = t; if (!lento && !booting && !document.hidden) medir(t, w); else ritmo.n = ritmo.sum = 0; return true;
+  if (t - ritmo.last < (ritmo.hz < 9.5 ? 13.5 : 0)) return false;
+  const w = t - ritmo.last; ritmo.last = t; if (!locked && !booting && !document.hidden) medir(t, w); else ritmo.n = ritmo.sum = 0; return true;
 }
 function medir(t, w) { // cada 40 cuadros seguidos decide si conviene cambiar la nitidez
   if (w > 250) { ritmo.n = ritmo.sum = 0; return; } ritmo.t0 ||= t; if (t - ritmo.t0 < 2500) return;
@@ -2501,11 +2499,11 @@ $('lPin').onkeydown = e => { if (e.key === 'Enter') enter(); };
 
 /* ---------------- Música con eco ---------------- */
 const AMB = { id: 'ambient', name: 'Ambiente suave (incluido)' };
-let tracks = [AMB], cur = 0, playing = false, ac = null, synthT = null;
+let tracks = [AMB], cur = 0, playing = false, ac = null;
 const el = new Audio(); el.preload = 'auto';
 /* Respuesta de una nave de piedra: primeros rebotes, cola densa distinta en cada oído y agudos que se apagan antes que los graves */
 function impulse(ctx, T) {
-  const sr = ctx.sampleRate, pre = Math.floor(sr * clamp(.012 + T * .006, .02, .065)), len = pre + Math.floor(sr * T * 1.1), b = ctx.createBuffer(2, len, sr);
+  const sr = ctx.sampleRate, pre = Math.floor(sr * clamp(.012 + T * .006, .02, .065)), len = pre + Math.floor(sr * T * .85), b = ctx.createBuffer(2, len, sr);
   const pole = f => 1 - Math.exp(-2 * Math.PI * f / sr), dec = t => Math.pow(10, -3 / (t * sr));
   const a1 = pole(260), a2 = pole(1900), a3 = pole(5200), d1 = dec(T * 1.12), d2 = dec(T), d3 = dec(T * .55), d4 = dec(T * .26), at = Math.exp(-1 / (sr * .035));
   for (let ch = 0; ch < 2; ch++) {
@@ -2518,15 +2516,16 @@ function impulse(ctx, T) {
       const p = Math.floor(pre * .5 + sr * (.006 + .11 * Math.pow((k + R()) / 14, 1.4))), g = (R() < .5 ? -1 : 1) * 1.3 * Math.pow(.86, k);
       for (let j = 0; j < 40 && p + j < len; j++) d[p + j] += g * Math.exp(-j / 7) * (j ? .5 : 1);
     }
-    const f = Math.floor(sr * .25); for (let i = 0; i < f; i++) d[len - 1 - i] *= i / f;
+    const f = Math.floor(sr * T * .2); for (let i = 0; i < f; i++) d[len - 1 - i] *= i / f;
   }
   return b;
 }
 const ROOMS = [3, 6, 9], roomT = () => ROOMS.includes(LS.get('nave')) ? LS.get('nave') : 6;
+const movil = matchMedia('(pointer:coarse)').matches; // en teléfonos, un sonido espacial más ligero
 function chain(ctx) {
   const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, BQ = (t, f) => { const q = ctx.createBiquadFilter(); q.type = t; q.frequency.value = f; return q; };
   const input = G(1), master = G(1), dry = G(1), wet = G(1), send = G(1), pan = ctx.createPanner(), lim = ctx.createDynamicsCompressor();
-  pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 7; pan.rolloffFactor = .3; pan.coneOuterGain = 1;
+  pan.panningModel = movil ? 'equalpower' : 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 7; pan.rolloffFactor = .3; pan.coneOuterGain = 1;
   lim.threshold.value = -10; lim.ratio.value = 4; lim.knee.value = 12; lim.attack.value = .02; lim.release.value = .4;
   // la música nace al fondo de la sala, suavizada por la distancia; la cola llega de todas partes
   input.connect(BQ('lowpass', 4800)).connect(pan).connect(dry).connect(master);
@@ -2544,7 +2543,7 @@ function chain(ctx) {
 }
 function audio() {
   if (ac) return ac;
-  ac = chain(new (window.AudioContext || window.webkitAudioContext)());
+  ac = chain(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: movil ? 'playback' : 'balanced' })); // margen amplio: el sonido no se corta aunque el teléfono esté ocupado dibujando
   ac.room(roomT()); ac.ctx.createMediaElementSource(el).connect(ac.input);
   ac.vol(LS.get('vol', .7)); ac.echo(LS.get('nave-eco', .7));
   return ac;
@@ -2556,7 +2555,7 @@ function listen(t) { // el oído sigue a la cámara
   if (!ac || t - earT < 90) return; earT = t;
   const l = ac.ctx.listener, p = camera.position, fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), s = ac.pan;
   if (s.positionX) { s.positionX.value = 0; s.positionY.value = 3; s.positionZ.value = Z1 + 1; } else s.setPosition(0, 3, Z1 + 1);
-  if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
+  if (l.positionX) { const n = ac.ctx.currentTime; for (const [q, v] of [[l.positionX, p.x], [l.positionY, p.y], [l.positionZ, p.z], [l.forwardX, fx], [l.forwardZ, fz]]) if (Math.abs((q.meta ?? 1e9) - v) > .004) { q.meta === undefined ? q.value = v : q.setTargetAtTime(v, n, .07); q.meta = v; } if (l.forwardY.value) l.forwardY.value = 0; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
 }
 /* ---------------- Sonidos de cada cielo ----------------
    Grabaciones reales en snd/. Lluvia y viento van en bucle con empalme cruzado; grillos y aves entran de vez en cuando, en fragmentos al azar. */
@@ -2607,18 +2606,23 @@ function syncSky() {
   sound(ctx, day ? 'aves' : 'grillos').then(b => { if (amb === me) later(1, 7 + R() * 8, t => visit(ctx, g, b, day ? .3 : .16, t) + 22 + R() * 38); }).catch(fail);
 }
 function midi(m) { return 440 * 2 ** ((m - 69) / 12); }
-function startSynth() {
-  const { ctx, input } = audio(); const ch = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 67], [52, 55, 59, 64]]; let k = 0;
-  const note = (f, t, len, vol, type) => { for (const dt of [-4, 4]) tone(f, t, len, vol * .75, type, dt); };
-  const tone = (f, t, len, vol, type, dt) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; o.detune.value = dt; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(1.4, len * .3)); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(input); o.start(t); o.stop(t + len + .05); };
-  const play = () => {
-    const t = ctx.currentTime + .05, c = ch[k++ % 4];
-    c.forEach((m, j) => note(midi(m - 12 * (j === 0)), t, 7, j ? .04 : .055, j ? 'sine' : 'triangle'));
-    for (let n = 0; n < 3; n++) if (R() < .7) note(midi(c[Math.floor(R() * 4)] + 12), t + n * 1.3 + R() * .4, 1.6, .04, 'sine');
-  };
-  play(); synthT = setInterval(play, 4200);
+/* Ambiente suave: se compone una sola vez (34 s) y se guarda como una grabación que se repite sin costura; antes se generaban unas 20 voces en vivo y el teléfono no alcanzaba. */
+let synthBuf = null, synthN = null, synthK = 0;
+function componer() {
+  return synthBuf ||= (async () => {
+    const sr = 32000, B = 8, P = 4.2, D = B * P, C = 7.4, o = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil((D + C) * sr), sr), ch = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 67], [52, 55, 59, 64]];
+    const tone = (f, t, len, vol, type, dt) => { const q = o.createOscillator(), g = o.createGain(); q.type = type; q.frequency.value = f; q.detune.value = dt; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(1.4, len * .3)); g.gain.exponentialRampToValueAtTime(.0001, t + len); g.gain.linearRampToValueAtTime(0, t + len + .04); q.connect(g).connect(o.destination); q.start(t); q.stop(t + len + .05); };
+    const note = (f, t, len, vol, type) => { for (const dt of [-4, 4]) tone(f, t, len, vol * .75, type, dt); };
+    for (let k = 0; k < B; k++) { const t = k * P + .02, c = ch[k % 4]; c.forEach((m, j) => note(midi(m - 12 * (j === 0)), t, 7, j ? .04 : .055, j ? 'sine' : 'triangle')); for (let n = 0; n < 3; n++) if (R() < .7) note(midi(c[Math.floor(R() * 4)] + 12), t + n * 1.3 + R() * .4, 1.6, .04, 'sine'); }
+    const src = await new Promise((ok, no) => { o.oncomplete = e => ok(e.renderedBuffer); const p = o.startRendering(); p?.then(ok, no); }), s = src.getChannelData(0), n = Math.round(D * sr), out = o.createBuffer(1, n, sr), d = out.getChannelData(0);
+    d.set(s.subarray(0, n)); for (let i = n; i < s.length; i++) d[i - n] += s[i]; return out; // la cola del final suena sobre el principio
+  })().catch(e => { synthBuf = null; throw e; });
 }
-function stopSynth() { clearInterval(synthT); synthT = null; }
+async function startSynth() {
+  const { ctx, input } = audio(), k = ++synthK; let b; try { b = await componer(); } catch (e) { console.warn('ambiente', e); return; } if (k !== synthK) return;
+  const n = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; n.buffer = b; n.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.2); n.connect(g).connect(input); n.start(); synthN = { n, g };
+}
+function stopSynth() { synthK++; if (!synthN) return; const { n, g } = synthN, t = ac.ctx.currentTime; synthN = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .12); n.stop(t + .8); }
 async function playTrack(k) {
   if (spOn) spStop();
   LS.set('src', 'local');
