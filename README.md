@@ -12,9 +12,20 @@ Galería de arte 3D para parejas, pensada para el teléfono: un pasillo de museo
 
 En GitHub: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
 
+## Galería compartida
+
+Con Firebase configurado, la app pide un código al abrirse en un dispositivo nuevo. Quien tenga el código ve y cambia la misma sala, fotos y música.
+
+1. Crea un proyecto en <https://console.firebase.google.com> (plan gratuito Spark) y agrega una app web.
+2. Crea una base de datos **Firestore** en modo de producción.
+3. En **Firestore → Reglas**, pega el contenido de `firestore.rules` y publica.
+4. Pon los datos de la app web en `firebase-config.js`: `export default { apiKey: '…', projectId: '…', appId: '…' };`
+
+Mientras `firebase-config.js` valga `null`, todo se guarda solo en el dispositivo.
+
 ## Privacidad
 
-Las fotos, nombres, canciones y ajustes se guardan solo en el dispositivo (IndexedDB). No se suben a este repositorio ni a ningún servidor, y no se sincronizan entre teléfonos. El PIN solo cubre la pantalla; no cifra nada.
+Con la galería compartida, fotos, nombres, canciones y ajustes se cifran en el teléfono (AES-GCM, clave derivada del código con PBKDF2) antes de enviarse. El código no se envía ni se puede recuperar. Quien lo tenga puede verlo y cambiarlo todo, así que conviene que sea largo y difícil de adivinar.
 
 ## Créditos
 
@@ -23,4 +34,5 @@ Las fotos, nombres, canciones y ajustes se guardan solo en el dispositivo (Index
 - Paredes, pisos, maderas y césped: [ambientCG](https://ambientcg.com) y [Poly Haven](https://polyhaven.com/textures), CC0.
 - Lámparas y marcos tallados: modelos de [Poly Haven](https://polyhaven.com), CC0, simplificados.
 - Sonidos, recortados y ajustados: lluvia de [alex36917](https://freesound.org/people/alex36917/sounds/524605/) (CC BY); viento de [felix.blume](https://freesound.org/people/felix.blume/sounds/217506/) (CC0); aves de [kvgarlic](https://freesound.org/people/kvgarlic/sounds/156826/) (CC0); grillos de [Lisa Redfern](https://soundbible.com/2083-Crickets-Chirping-At-Night.html) (dominio público).
+- Sincronización: Firebase JS SDK 11, licencia Apache 2.0 (`vendor/firebase/LICENSE`).
 - Tipografías: Google Fonts.

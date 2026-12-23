@@ -92,7 +92,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);vertical-a
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
 #lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;overflow:hidden auto;background:radial-gradient(ellipse at 50% 30%,rgba(120,30,50,.42),rgba(14,6,9,.9) 72%);backdrop-filter:blur(4px)}
 #lock.loading{background:radial-gradient(ellipse at 50% 38%,#4d1524,#1c0a10 62%,#100609);backdrop-filter:none}
-#lock.loading #hola,#lock:not(.loading) #carga{display:none}
+#lock.loading #hola,#lock:not(.loading) #carga,#lock:not(.entra) #acceso,#lock.entra #carga,#lock.entra #hola{display:none}
+#acceso h2{font:italic 500 38px/1.15 var(--ser);margin:0 0 6px}#acceso label{text-align:left}#acceso input{width:100%;text-align:center;font-size:18px;min-height:50px}#aErr{color:#ffb3bd;font-size:15px;min-height:24px;margin-top:8px}
 body.portada #brand,body.portada #bar,body.portada #joy,body.portada #prompt{visibility:hidden}
 #lock .box{width:min(460px,100%);text-align:center;position:relative}
 #lock h1{font-size:clamp(38px,7vw,52px);font-style:italic;padding:.08em .16em .12em;margin:0 -.1em;overflow-wrap:anywhere;color:transparent;background:linear-gradient(105deg,#fbf1e6 0 42%,#e9c583 47%,#fffaf0 50%,#e9c583 53%,#fbf1e6 58% 100%) 100% 0/280% 100%;-webkit-background-clip:text;background-clip:text;animation:lee 1.3s .25s cubic-bezier(.3,.6,.2,1) both,brillo 7s 1.8s ease-in-out infinite}
@@ -318,10 +319,17 @@ body.busy #brand,body.busy #joy,body.busy #bar{display:none}
 
   <h3>Privacidad</h3>
   <p class="note" id="rWhere"></p>
-  <label for="rPin">PIN de entrada en este dispositivo (4 a 8 cifras)</label>
+  <div id="rNube" hidden>
+  <p class="note">Código de la galería: <b id="rCod" style="color:var(--ink);user-select:all">••••••••</b></p>
+  <div class="row"><button class="btn" id="rVer">Ver código</button><button class="btn" id="rCop">Copiar</button></div>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="rPedir"> Pedir el código cada vez que se abra aquí</label>
+  <p class="note">Con este código tu pareja entra desde su teléfono y también puede cambiar la sala, las fotos y la música. Quien lo tenga puede hacer lo mismo: compártelo solo con tu pareja. Guárdalo bien: si lo pierden, nadie puede recuperarlo.</p>
+  <div class="row"><button class="btn warn" id="rSalir">Cerrar sesión en este teléfono</button></div>
+  </div>
+  <div id="rPinW"><label for="rPin">PIN de entrada en este dispositivo (4 a 8 cifras)</label>
   <input type="password" id="rPin" inputmode="numeric" maxlength="8" autocomplete="new-password">
   <div class="row"><button class="btn" id="rPinSet">Guardar PIN</button><button class="btn warn" id="rPinDel">Quitar PIN</button></div>
-  <p class="note">El PIN cubre la galería en este navegador. No cifra las fotos: evita miradas curiosas, no es una protección fuerte. Todo lo que agregas se guarda solo en este dispositivo; si borras los datos del navegador o desinstalas la app, se pierde.</p>
+  <p class="note">El PIN cubre la galería en este navegador. No cifra las fotos: evita miradas curiosas, no es una protección fuerte. Todo lo que agregas se guarda solo en este dispositivo; si borras los datos del navegador o desinstalas la app, se pierde.</p></div>
   <details id="rCred"><summary>Créditos de cielos y sonidos</summary><p class="note">Cielos claro, estrellado y nublado: fotografías de <a href="https://polyhaven.com/hdris">Poly Haven</a>, CC0, con el color ajustado. Paredes, pisos y maderas: fotografías; candelabros, faroles y marcos tallados: modelos 3D de <a href="https://ambientcg.com">ambientCG</a> y <a href="https://polyhaven.com/textures">Poly Haven</a>, CC0, simplificados para el teléfono. Césped: <a href="https://ambientcg.com/view?id=Grass001">ambientCG Grass001</a>, CC0.</p><p class="note">Sonidos: grabaciones reales reunidas por el proyecto Blanket, recortadas y ajustadas para esta galería. Lluvia: <a href="https://freesound.org/people/alex36917/sounds/524605/">alex36917</a>, licencia CC BY. Viento: <a href="https://freesound.org/people/felix.blume/sounds/217506/">felix.blume</a>, CC0. Aves: <a href="https://freesound.org/people/kvgarlic/sounds/156826/">kvgarlic</a>, CC0. Grillos: <a href="https://soundbible.com/2083-Crickets-Chirping-At-Night.html">Lisa Redfern</a>, dominio público.</p></details>
 </aside>
 
@@ -422,7 +430,7 @@ body.busy #brand,body.busy #joy,body.busy #bar{display:none}
     <label class="btn pri" for="mAdd" style="display:inline-flex;align-items:center;margin:0;color:#1d1008">Agregar canciones</label>
     <input type="file" id="mAdd" accept="audio/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">
   </div>
-  <p class="note">Tus canciones se guardan en este navegador y suenan desde el fondo del pasillo, con la reverberación que elijas envolviéndote.</p>
+  <p class="note"><span id="mDonde">Tus canciones se guardan en este dispositivo</span> y suenan desde el fondo del pasillo, con la reverberación que elijas envolviéndote.</p>
   </div>
 </aside>
 
@@ -434,13 +442,24 @@ body.busy #brand,body.busy #joy,body.busy #bar{display:none}
     <div id="load" role="status">Preparando la galería<span class="pts" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></div>
     <div class="keys">Mueve el círculo para caminar, desliza el dedo para mirar y toca un cuadro para verlo.</div>
   </div>
+  <form class="box" id="acceso" autocomplete="off">
+    <div class="late" aria-hidden="true"><u></u><u></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cor"/></svg></b></div>
+    <h2 id="aTit">Nuestra galería</h2>
+    <p id="aTxt">Escribe el código de su galería para ver sus fotos, su música y su sala.</p>
+    <label for="aCod" id="aCodL">Código</label>
+    <input type="text" id="aCod" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <div id="aNomW" hidden><label for="aNom">Sus nombres (se pueden cambiar después)</label><input type="text" id="aNom" maxlength="40" placeholder="Nombre & Nombre"></div>
+    <div id="aErr" role="alert"></div>
+    <button class="btn pri" id="aIr"><span>Entrar</span></button>
+    <button class="btn" type="button" id="aOtra"><span>Crear una galería nueva</span></button>
+  </form>
   <div class="box" id="hola">
     <div class="late" aria-hidden="true"><u></u><u></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cor"/></svg></b></div>
     <h1 id="lTitle"></h1>
     <div class="names"><span id="lNames"></span></div>
     <p>Un pasillo privado para sus fotografías favoritas.</p>
     <div id="pinWrap">
-      <label for="lPin" style="text-align:left">PIN</label>
+      <label for="lPin" id="lPinT" style="text-align:left">PIN</label>
       <input type="password" id="lPin" inputmode="numeric" maxlength="8" autocomplete="off">
       <div id="pinErr"></div>
     </div>
@@ -461,10 +480,12 @@ setTimeout(function () { // si algo falla al descargar, que la espera no sea mud
 
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/environments/RoomEnvironment.js":"./vendor/three/RoomEnvironment.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/three/BufferGeometryUtils.js"}}</script>
 <link rel="modulepreload" crossorigin href="./vendor/three/three.module.min.js">
+<link rel="modulepreload" crossorigin href="./nube.js">
 <link rel="modulepreload" crossorigin href="./vendor/three/RoomEnvironment.js">
 <link rel="modulepreload" crossorigin href="./vendor/three/BufferGeometryUtils.js">
 <script type="module">
 import * as THREE from 'three';
+import * as nube from './nube.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -506,7 +527,7 @@ const PILARES = { clasico: 'Clásico', liso: 'Liso', columna: 'Columna', estriad
 const PILMAT = { pintado: 'Pintado', marmol: 'Mármol', negro: 'Mármol negro', madera: 'Madera', oro: 'Dorado' };
 const TECHOS = { clasico: 'Con vigas', liso: 'Liso', casetones: 'Casetones', palacio: 'Palacio', madera: 'Madera', tallado: 'Tallado', boveda: 'Bóveda' };
 const PUERTAS = { clasica: ['Clásica', '#6b4128'], palacio: ['Palacio', '#efe6d6'], moderna: ['Moderna', '#2e2a28'], cristal: ['Cristal', '#f1ece2'], rustica: ['Rústica', '#7a5436'], shoji: ['Japonesa', '#4a3122'], arco: ['Arco', '#7a4c30'], seis: ['Colonial', '#8a5a38'], granero: ['Granero', '#8f6a48'], artdeco: ['Art déco', '#16302c'] };
-const DEF_SET = { title: 'Nuestra galería', names: 'Ana & Luis', slots: 10, wall: '#5e1f2d', trim: '#efe3cf', floor: 'madera', lamp: 'arana', lampColor: '#ffd49a', ambient: .6, ceil: 'cerrado', height: 5, glass: 'curvo', walls: true, clear: false, land: 'agua', sign: null, wallTex: 'damasco', wains: true, rug: false, rugColor: '#741729', pilar: 'clasico', pilMat: 'pintado', roof: 'clasico', roofColor: '#f1e7da', door: 'clasica', doorColor: '#6b4128', cardFont: 'playfair' };
+const DEF_SET = { title: 'Nuestra galería', names: '', slots: 10, wall: '#5e1f2d', trim: '#efe3cf', floor: 'madera', lamp: 'arana', lampColor: '#ffd49a', ambient: .6, ceil: 'cerrado', height: 5, glass: 'curvo', walls: true, clear: false, land: 'agua', sign: null, wallTex: 'damasco', wains: true, rug: false, rugColor: '#741729', pilar: 'clasico', pilMat: 'pintado', roof: 'clasico', roofColor: '#f1e7da', door: 'clasica', doorColor: '#6b4128', cardFont: 'playfair' };
 const DEF_FRAME = { title: '', desc: '', date: '', style: 'clasico', size: 'M', frameColor: '#c9a04f', mat: '#f4efe6', matW: .1, light: true, lightColor: '#ffe2b0', lightI: .8, lampStyle: 'galeria', lampFin: 'oro', photo: null, aspect: .8 };
 const str = (v, n) => (typeof v === 'string' ? v : '').slice(0, n);
 const col = (v, d) => (typeof v === 'string' && HEX.test(v) ? v : d);
@@ -544,7 +565,7 @@ function cleanSign(o) {
 function cleanSet(o) {
   o = o || {};
   return {
-    title: str(o.title, 40) || DEF_SET.title, names: o.names === undefined ? DEF_SET.names : str(o.names, 40),
+    title: str(o.title, 40) || DEF_SET.title, names: o.names === undefined || o.names === 'Ana & Luis' ? '' : str(o.names, 40),
     slots: Math.round(num(o.slots, 4, 40, DEF_SET.slots) / 2) * 2,
     wall: col(o.wall, DEF_SET.wall), trim: col(o.trim, DEF_SET.trim),
     floor: PISOS[o.floor] ? o.floor : 'madera', rug: typeof o.rug === 'boolean' ? o.rug : o.floor === 'alfombra', rugColor: col(o.rugColor, DEF_SET.rugColor),
@@ -599,7 +620,14 @@ const L = {
 const LS = { get(k, d) { try { const v = localStorage.getItem('galeria-' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('galeria-' + k, JSON.stringify(v)); } catch {} } };
 
 /* ---------------- Nube (db + assets del artefacto) ---------------- */
+const conNube = nube.lista && !!nube.sesion(); // hay una galería compartida abierta en este teléfono
 let mode = 'local', db = null, assets = null, cloudReady = false;
+async function archivo(id) { // fotos y canciones: se descargan una vez y quedan en el teléfono
+  const c = await L.get('blobs', id).catch(() => null); if (c) return c.blob;
+  const blob = await nube.bajar(id); L.put('blobs', { id, blob }).catch(() => {}); return blob;
+}
+async function subir(blob, avance) { const id = await nube.subir(blob, avance); L.put('blobs', { id, blob }).catch(() => {}); return id; }
+const quitar = id => { nube.quitar(id); L.del('blobs', id).catch(() => {}); };
 async function saveSettings() {
   if (mode === 'cloud') await db.doc('gallery/settings').set({ ...S });
   else await L.put('meta', { id: 'settings', ...S });
@@ -615,7 +643,7 @@ async function delFrame(id) {
 }
 async function storePhoto(blob) {
   if (mode === 'cloud') {
-    if (!assets) throw new Error('Para subir fotos necesitas acceso de Editor a esta galería.');
+    if (!assets) throw new Error('Sin conexión con la galería compartida.');
     const r = await assets.upload(blob);
     return { asset: r.id };
   }
@@ -641,8 +669,7 @@ function photoTex(d) {
   const pr = (async () => {
     let src;
     if (p.asset) {
-      src = '/_blob/' + encodeURIComponent(p.asset);
-      try { const r = await fetch(src); if (r.ok) src = URL.createObjectURL(await r.blob()); } catch {}
+      src = URL.createObjectURL(await archivo(p.asset));
     } else {
       const r = await L.get('blobs', p.local); if (!r) return null;
       src = URL.createObjectURL(r.blob);
@@ -2200,7 +2227,7 @@ if (vv) { vv.addEventListener('resize', fitKeyboard); vv.addEventListener('scrol
 
 /* ---------------- Interfaz ---------------- */
 let openSheet = null;
-function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3200); }
+function toast(t) { if (!t) return; const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3200); }
 function showSheet(id) {
   if (openSheet && openSheet !== id) { if (openSheet === 'pEdit') cancelEdit(); $(openSheet).classList.remove('open'); }
   openSheet = id; $(id).classList.add('open');
@@ -2322,7 +2349,7 @@ $('eSave').onclick = async () => {
       texCache.set(key, texCache.get(d._prev)); d.photo = p;
     }
     const c = cleanFrame(d);
-    await saveFrame(id, c); F.set(id, c);
+    const antes = F.get(id)?.photo?.asset; await saveFrame(id, c); F.set(id, c); if (antes && antes !== c.photo?.asset) quitar(antes);
     $(openSheet).classList.remove('open'); openSheet = null; editing = null; draft = null;
     rebuildSlot(i); toast('Cuadro guardado'); fillCard(); renderWorks();
   } catch (e) { $('eNote').textContent = e?.code === 'quota_exceeded' ? 'La galería está llena: vacía algún cuadro para seguir.' : (e?.message || 'No se pudo guardar. Intenta de nuevo.'); }
@@ -2333,6 +2360,7 @@ $('eClear').onclick = async () => {
   const i = editing, id = 's' + i, old = F.get(id);
   try {
     await delFrame(id); F.delete(id);
+    if (old?.photo?.asset) quitar(old.photo.asset);
     if (old?.photo?.local) L.del('blobs', old.photo.local).catch(() => {});
     $(openSheet).classList.remove('open'); openSheet = null; editing = null; draft = null;
     rebuildSlot(i); closeView(); toast('Cuadro vaciado');
@@ -2464,7 +2492,7 @@ $('bLock').onclick = lock;
 async function enter() {
   if (booting || !locked) return;
   const p = LS.get('pin');
-  if (p && await hash($('lPin').value) !== p) { $('pinErr').textContent = 'PIN incorrecto'; return; }
+  if (p && await hash(conNube ? nube.normal($('lPin').value) : $('lPin').value) !== p) { $('pinErr').textContent = conNube ? 'Ese no es el código' : 'PIN incorrecto'; return; }
   locked = false; cover = false; setRatio(); ritmo.t0 = 0; syncSky(); document.body.classList.remove('portada'); $('lock').classList.add('sale'); clearTimeout(saleT); saleT = setTimeout(() => { $('lock').style.display = 'none'; $('lock').classList.remove('sale'); }, calm.matches ? 300 : 1100); if (!calm.matches) camera.zoom = .8; canvas.focus({ preventScroll: true });
   if (LS.get('music', true) && !playing) { if (source() === 'spotify') spEnter(); else playTrack(cur); }
 }
@@ -2599,7 +2627,7 @@ async function playTrack(k) {
   if (t.id === 'ambient') startSynth();
   else {
     try {
-      const r = await L.get('tracks', t.id); if (!r) throw 0;
+      if (t.file) toast(await L.get('blobs', t.file).catch(() => 0) ? '' : 'Descargando la canción…'); const r = t.file ? { blob: await archivo(t.file) } : await L.get('tracks', t.id); if (!r || tracks[cur]?.id !== t.id) { if (!r) throw 0; return; }
       if (el.dataset.url) URL.revokeObjectURL(el.dataset.url);
       el.src = el.dataset.url = URL.createObjectURL(r.blob); el.dataset.id = t.id;
       await el.play();
@@ -2631,17 +2659,22 @@ function musicUI() {
     const b = document.createElement('button'); b.className = 'n'; b.textContent = x.name; b.onclick = () => playTrack(k); li.append(b);
     if (x.id !== 'ambient') {
       const d = document.createElement('button'); d.className = 'd'; d.textContent = '×'; d.setAttribute('aria-label', 'Quitar ' + x.name);
-      d.onclick = async () => { if (d.dataset.arm !== '1') { d.dataset.arm = '1'; d.textContent = '¿?'; d.setAttribute('aria-label', 'Confirmar quitar ' + x.name); return; } await L.del('tracks', x.id).catch(() => {}); if (k === cur) pauseMusic(); tracks.splice(k, 1); if (cur >= tracks.length) cur = 0; else if (k < cur) cur--; musicUI(); };
+      d.onclick = async () => { if (d.dataset.arm !== '1') { d.dataset.arm = '1'; d.textContent = '¿?'; d.setAttribute('aria-label', 'Confirmar quitar ' + x.name); return; } if (x.file) { quitar(x.file); await db.doc('canciones/' + x.id).delete().catch(() => {}); } else await L.del('tracks', x.id).catch(() => {}); if (k === cur) pauseMusic(); tracks.splice(k, 1); if (cur >= tracks.length) cur = 0; else if (k < cur) cur--; musicUI(); };
       li.append(d);
     }
     ul.append(li);
   });
 }
-async function loadTracks() { try { const t = await L.all('tracks'); t.sort((a, b) => a.added - b.added); tracks = [AMB, ...t.map(x => ({ id: x.id, name: x.name }))]; } catch {} musicUI(); }
+async function loadTracks() { if (conNube) return musicUI(); try { const t = await L.all('tracks'); t.sort((a, b) => a.added - b.added); tracks = [AMB, ...t.map(x => ({ id: x.id, name: x.name }))]; } catch {} musicUI(); }
 $('mAdd').onchange = async e => {
   const files = [...e.target.files]; e.target.value = ''; let n = 0;
   for (const f of files) {
     const id = 't' + Date.now().toString(36) + R().toString(36).slice(2, 6), name = f.name.replace(/\.[^.]+$/, '').slice(0, 80);
+    if (conNube) {
+      if (f.size > 30e6) { toast('Esa canción pesa demasiado (máximo 30 MB).'); continue; }
+      try { toast('Subiendo «' + name + '»…'); const file = await subir(f, k => toast('Subiendo «' + name + '» ' + Math.round(k * 100) + ' %')); const c = { name, file, added: Date.now() }; await db.doc('canciones/' + id).set(c); if (!tracks.some(x => x.id === id)) tracks.push({ id, ...c }); n++; } catch (e) { toast(e?.message || 'No se pudo subir la canción.'); break; }
+      continue;
+    }
     try { await L.put('tracks', { id, name, blob: f, added: Date.now() }); tracks.push({ id, name }); n++; } catch { toast('No hay espacio para guardar más canciones en este navegador.'); break; }
   }
   if (n) { toast(n === 1 ? 'Canción agregada' : n + ' canciones agregadas'); musicUI(); if (!playing) playTrack(tracks.length - n); }
@@ -2769,6 +2802,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && sp
 
 /* ---------------- Arranque ---------------- */
 async function boot() {
+  if (nube.lista && !nube.sesion()) return acceso();
   const t0 = performance.now();
   try {
     const m = await L.get('meta', 'settings'); if (m) S = cleanSet(m);
@@ -2786,12 +2820,13 @@ async function boot() {
 document.fonts.addEventListener?.('loadingdone', () => { if (hall) buildSign(); }); // si una letra llega tarde, se redibuja el letrero
 async function connectCloud() { // termina cuando llegan los datos compartidos, o cuando se sabe que no los hay
   let d = null, listo; const llega = new Promise(ok => { listo = ok; });
-  try { d = await window.claude?.use?.('db'); } catch {}
+  try { if (conNube) d = await nube.conectar(); } catch (e) { console.warn(e); setChip('No se pudo conectar con la galería compartida'); }
   if (!d) return;
   db = d; mode = 'cloud'; cloudReady = false; setChip('Conectando con la galería compartida…');
-  try { assets = await window.claude.use('assets'); } catch {}
+  assets = { upload: async b => ({ id: await subir(b) }) };
+  $('mDonde').textContent = 'Las canciones se comparten entre los dos teléfonos';
   let gotSet = false, gotFr = false;
-  const ready = () => { if (gotSet && gotFr && !cloudReady) { cloudReady = true; listo(); clearTimeout(slow); setChip(assets ? 'Guardado en la nube, solo para quien invites' : 'Galería compartida (solo lectura de fotos)'); } };
+  const ready = () => { if (gotSet && gotFr && !cloudReady) { cloudReady = true; listo(); clearTimeout(slow); setChip(assets ? 'Compartida: quien tenga el código ve y cambia lo mismo' : 'Galería compartida (solo lectura de fotos)'); } };
   const slow = setTimeout(() => { if (!cloudReady) setChip('Sin conexión con la galería compartida todavía'); }, 10000);
   const fail = () => { listo(); clearTimeout(slow); setChip('No se pudo conectar con la galería compartida'); };
   db.doc('gallery/settings').onSnapshot(s => {
@@ -2826,9 +2861,51 @@ async function connectCloud() { // termina cuando llegan los datos compartidos, 
     if (view !== null && !openSheet) fillCard();
     if (!q.metadata.fromCache) { gotFr = true; renderWorks(); ready(); }
   }, fail);
+  db.collection('canciones').onSnapshot(q => {
+    if (q.metadata.fromCache && q.empty) return; const id = tracks[cur]?.id;
+    tracks = [AMB, ...q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => a.added - b.added)]; const k = tracks.findIndex(x => x.id === id);
+    if (k < 0) { if (playing) pauseMusic(); cur = 0; } else cur = k; musicUI();
+  }, () => {});
   return llega;
 }
 boot();
+
+/* ---------------- Entrar con el código de la galería ---------------- */
+async function acceso() {
+  const lk = $('lock'), nueva = { v: false }; lk.classList.add('entra');
+  const pinta = () => { const v = nueva.v; $('aTit').textContent = v ? 'Galería nueva' : 'Nuestra galería'; $('aNomW').hidden = !v; $('aErr').textContent = '';
+    $('aTxt').textContent = v ? 'Este será el código para entrar desde cualquier teléfono. Anótalo y compártelo solo con tu pareja: no se puede recuperar.' : 'Escribe el código de su galería para ver sus fotos, su música y su sala.';
+    $('aCodL').textContent = v ? 'Código (puedes cambiarlo; mínimo 8 letras o números)' : 'Código'; $('aCod').value = v ? nube.sugerir() : ''; $('aIr').firstChild.textContent = v ? 'Crear la galería' : 'Entrar'; $('aOtra').firstChild.textContent = v ? 'Ya tengo un código' : 'Crear una galería nueva'; };
+  $('aOtra').onclick = () => { nueva.v = !nueva.v; pinta(); }; pinta();
+  $('acceso').onsubmit = async e => {
+    e.preventDefault(); const c = $('aCod').value, n = nube.normal(c), er = $('aErr'), b = $('aIr'); if (b.disabled) return;
+    if (n.length < 8) { er.textContent = nueva.v ? 'Usa al menos 8 letras o números.' : 'El código tiene al menos 8 letras o números.'; return; }
+    if (nueva.v && (/^(.)\1+$/.test(n) || '01234567890123456789'.includes(n) || '98765432109876543210'.includes(n))) { er.textContent = 'Ese código es muy fácil de adivinar. Elige otro.'; return; }
+    b.disabled = $('aOtra').disabled = true; er.textContent = nueva.v ? 'Creando la galería…' : 'Buscando su galería…';
+    try {
+      const hay = await nube.entrar(c);
+      if (nueva.v) { if (hay) throw new Error('Ese código ya está en uso. Elige otro.'); await migrar(t => { er.textContent = t; }, $('aNom').value.trim()); }
+      else if (!hay) throw new Error('No hay ninguna galería con ese código. Revísalo e intenta de nuevo.');
+      nube.recordar(); location.reload(); return;
+    } catch (x) { er.textContent = x?.code === 'permission-denied' ? 'La base de datos no permite entrar todavía. Falta publicar las reglas de Firebase.' : x?.message || 'No se pudo entrar.'; }
+    b.disabled = $('aOtra').disabled = false;
+  };
+}
+async function migrar(di, nombres) { // lo que ya hubiera en este teléfono pasa a la galería nueva
+  let a = {}, fr = [], tr = []; try { a = await L.get('meta', 'settings') || {}; fr = await L.all('frames'); tr = await L.all('tracks'); } catch {}
+  const aj = cleanSet(a); if (nombres) aj.names = nombres; const d = await nube.sala(); let k = 0; const n = fr.length + tr.length;
+  for (const f of fr) { di(`Subiendo lo que ya tenías… ${++k} de ${n}`); const o = cleanFrame(f); if (o.photo?.local) { const r = await L.get('blobs', o.photo.local); o.photo = r ? { asset: await subir(r.blob) } : null; } await d.doc('frames/' + f.id).set(o); }
+  for (const t of tr) { di(`Subiendo lo que ya tenías… ${++k} de ${n}`); await d.doc('canciones/' + t.id).set({ name: t.name, file: await subir(t.blob), added: t.added }); }
+  await nube.crear(aj); // al final: la galería solo existe cuando está completa
+}
+if (conNube) {
+  const ses = nube.sesion(); $('rNube').hidden = false; $('rPinW').hidden = true; $('lPinT').textContent = 'Código'; $('lPin').maxLength = 60; $('lPin').inputMode = 'text'; $('rPedir').checked = !!LS.get('pin');
+  $('rVer').onclick = () => { const v = $('rCod').textContent === ses.codigo; $('rCod').textContent = v ? '••••••••' : ses.codigo; $('rVer').textContent = v ? 'Ver código' : 'Ocultar'; };
+  $('rCop').onclick = () => navigator.clipboard.writeText(ses.codigo).then(() => toast('Código copiado'), () => { $('rCod').textContent = ses.codigo; toast('Mantén pulsado el código para copiarlo'); });
+  $('rPedir').onchange = async e => LS.set('pin', e.target.checked ? await hash(nube.normal(ses.codigo)) : null);
+  $('rSalir').onclick = async e => { const b = e.target; if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '¿Seguro? Necesitarás el código para volver'; return; }
+    b.disabled = true; LS.set('pin', null); await nube.salir(); for (const t of ['meta', 'frames', 'blobs', 'tracks']) await tx(t, 'readwrite', o => o.clear()).catch(() => {}); location.reload(); };
+}
 
 /* app instalable */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

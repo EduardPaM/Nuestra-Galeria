@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Cada galería vive bajo una dirección de 64 cifras que solo se obtiene con su código. No se puede pedir la lista de galerías.
+    match /salas/{s}/{tipo}/{id} {
+      allow read: if sala(s) && tipo in ['datos', 'frames', 'canciones', 'archivos'];
+      allow create, update: if sala(s) && tipo in ['datos', 'frames', 'canciones', 'archivos'] && id.size() < 60 && cifrado(request.resource.data);
+      allow delete: if sala(s) && tipo in ['frames', 'canciones', 'archivos'];
+    }
+    function sala(s) { return s.matches('^[0-9a-f]{64}$'); }
+    function cifrado(d) { return d.keys().hasOnly(['iv', 'c', 't']) && d.iv is bytes && d.iv.size() == 12 && d.c is bytes && d.c.size() < 1000000 && d.t == request.time; }
+  }
+}
