@@ -430,7 +430,7 @@ body.busy #brand,body.busy #joy,body.busy #bar{display:none}
     <label class="btn pri" for="mAdd" style="display:inline-flex;align-items:center;margin:0;color:#1d1008">Agregar canciones</label>
     <input type="file" id="mAdd" accept="audio/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">
   </div>
-  <p class="note"><span id="mDonde">Tus canciones se guardan en este dispositivo</span> y suenan desde el fondo del pasillo, con la reverberación que elijas envolviéndote.</p>
+  <p class="note"><span id="mDonde">Tus canciones se guardan en este dispositivo</span> y suenan desde el fondo del pasillo, con la reverberación que elijas envolviéndote. Mientras haya canciones suyas, la música incluida no aparece ni suena; vuelve si las quitan todas.</p>
   </div>
 </aside>
 
@@ -2673,25 +2673,32 @@ function musicUI() {
     const b = document.createElement('button'); b.className = 'n'; b.textContent = x.name; b.onclick = () => playTrack(k); li.append(b);
     if (x.id !== 'ambient') {
       const d = document.createElement('button'); d.className = 'd'; d.textContent = '×'; d.setAttribute('aria-label', 'Quitar ' + x.name);
-      d.onclick = async () => { if (d.dataset.arm !== '1') { d.dataset.arm = '1'; d.textContent = '¿?'; d.setAttribute('aria-label', 'Confirmar quitar ' + x.name); return; } if (x.file) { quitar(x.file); await db.doc('canciones/' + x.id).delete().catch(() => {}); } else await L.del('tracks', x.id).catch(() => {}); if (k === cur) pauseMusic(); tracks.splice(k, 1); if (cur >= tracks.length) cur = 0; else if (k < cur) cur--; musicUI(); };
+      d.onclick = async () => { if (d.dataset.arm !== '1') { d.dataset.arm = '1'; d.textContent = '¿?'; d.setAttribute('aria-label', 'Confirmar quitar ' + x.name); return; } if (x.file) { quitar(x.file); await db.doc('canciones/' + x.id).delete().catch(() => {}); } else await L.del('tracks', x.id).catch(() => {}); ponerLista(propias().filter(y => y.id !== x.id)); };
       li.append(d);
     }
     ul.append(li);
   });
 }
-async function loadTracks() { if (conNube) return musicUI(); try { const t = await L.all('tracks'); t.sort((a, b) => a.added - b.added); tracks = [AMB, ...t.map(x => ({ id: x.id, name: x.name }))]; } catch {} musicUI(); }
+// La música incluida solo existe mientras no haya canciones propias. Si la que sonaba desaparece de la lista, sigue la que ocupa su lugar.
+const propias = () => tracks.filter(t => t.id !== 'ambient');
+function ponerLista(l) {
+  const id = tracks[cur]?.id, lugar = id === 'ambient' ? 0 : cur; tracks = l.length ? l : [AMB]; const k = tracks.findIndex(x => x.id === id);
+  if (k >= 0) cur = k; else { cur = lugar % tracks.length; if (playing && source() === 'local') playTrack(cur); }
+  musicUI();
+}
+async function loadTracks() { if (conNube) return musicUI(); try { const t = await L.all('tracks'); t.sort((a, b) => a.added - b.added); ponerLista(t.map(x => ({ id: x.id, name: x.name }))); } catch { musicUI(); } }
 $('mAdd').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = ''; let n = 0;
+  const files = [...e.target.files], nuevas = []; e.target.value = ''; let n = 0;
   for (const f of files) {
     const id = 't' + Date.now().toString(36) + R().toString(36).slice(2, 6), name = f.name.replace(/\.[^.]+$/, '').slice(0, 80);
     if (conNube) {
       if (f.size > 30e6) { toast('Esa canción pesa demasiado (máximo 30 MB).'); continue; }
-      try { toast('Subiendo «' + name + '»…'); const file = await subir(f, k => toast('Subiendo «' + name + '» ' + Math.round(k * 100) + ' %')); const c = { name, file, added: Date.now() }; await db.doc('canciones/' + id).set(c); if (!tracks.some(x => x.id === id)) tracks.push({ id, ...c }); n++; } catch (e) { toast(e?.message || 'No se pudo subir la canción.'); break; }
+      try { toast('Subiendo «' + name + '»…'); const file = await subir(f, k => toast('Subiendo «' + name + '» ' + Math.round(k * 100) + ' %')); const c = { name, file, added: Date.now() }; await db.doc('canciones/' + id).set(c); if (!tracks.some(x => x.id === id)) ponerLista([...propias(), { id, ...c }]); nuevas.push(id); n++; } catch (e) { toast(e?.message || 'No se pudo subir la canción.'); break; }
       continue;
     }
-    try { await L.put('tracks', { id, name, blob: f, added: Date.now() }); tracks.push({ id, name }); n++; } catch { toast('No hay espacio para guardar más canciones en este navegador.'); break; }
+    try { await L.put('tracks', { id, name, blob: f, added: Date.now() }); ponerLista([...propias(), { id, name }]); nuevas.push(id); n++; } catch { toast('No hay espacio para guardar más canciones en este navegador.'); break; }
   }
-  if (n) { toast(n === 1 ? 'Canción agregada' : n + ' canciones agregadas'); musicUI(); if (!playing) playTrack(tracks.length - n); }
+  if (n) { toast(n === 1 ? 'Canción agregada' : n + ' canciones agregadas'); musicUI(); if (!playing) playTrack(Math.max(0, tracks.findIndex(x => x.id === nuevas[0]))); }
 };
 $('mPlay').onclick = togglePlay; $('bPlay').onclick = togglePlay;
 $('mPrev').onclick = () => source() === 'spotify' ? spSkip('skip_to_previous') : playTrack(cur - 1); $('mNext').onclick = () => source() === 'spotify' ? spSkip('skip_to_next') : playTrack(cur + 1);
@@ -2875,12 +2882,12 @@ async function connectCloud() { // termina cuando llegan los datos compartidos, 
     if (view !== null && !openSheet) fillCard();
     if (!q.metadata.fromCache) { gotFr = true; renderWorks(); ready(); }
   }, fail);
+  let canto; const canciones = new Promise(ok => { canto = ok; });
   db.collection('canciones').onSnapshot(q => {
-    if (q.metadata.fromCache && q.empty) return; const id = tracks[cur]?.id;
-    tracks = [AMB, ...q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => a.added - b.added)]; const k = tracks.findIndex(x => x.id === id);
-    if (k < 0) { if (playing) pauseMusic(); cur = 0; } else cur = k; musicUI();
-  }, () => {});
-  return llega;
+    if (q.metadata.fromCache && q.empty) return;
+    ponerLista(q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => a.added - b.added)); canto();
+  }, () => canto());
+  return Promise.all([llega, canciones]); // al entrar ya se sabe si hay música propia
 }
 boot();
 
