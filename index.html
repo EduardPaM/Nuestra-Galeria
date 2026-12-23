@@ -2611,7 +2611,7 @@ function syncSky() {
   const later = (k, sec, fn) => { me.t[k] = setTimeout(() => { if (amb === me) later(k, document.hidden ? 5 : fn(ctx.currentTime + .05), fn); }, sec * 1000); };
   const fail = e => { console.warn('sonido', e); if (amb === me) toast('No se pudo cargar el sonido del cielo.'); };
   if (kind === 'lluvia') { sound(ctx, 'lluvia').then(b => { if (amb === me) me.n.push(loopLayer(ctx, g, b, 3, .34, 3600).n); }).catch(fail); return; } // el cristal apaga solo los agudos más altos
-  sound(ctx, 'viento').then(b => { if (amb !== me) return; const w = loopLayer(ctx, g, b, 2, kind === 'claro' ? .26 : .2, 2600); me.n.push(w.n); later(0, 1, w.gust); }).catch(fail);
+  sound(ctx, 'viento').then(b => { if (amb !== me) return; const w = loopLayer(ctx, g, b, 2, kind === 'claro' ? .065 : .05, 2600); me.n.push(w.n); later(0, 1, w.gust); }).catch(fail);
   const day = kind === 'claro';
   sound(ctx, day ? 'aves' : 'grillos').then(b => { if (amb === me) later(1, 7 + R() * 8, t => visit(ctx, g, b, day ? .3 : .16, t) + 22 + R() * 38); }).catch(fail);
 }
