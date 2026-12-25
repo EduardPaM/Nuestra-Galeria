@@ -1,4 +1,4 @@
-# Nuestra galería
+# K&E
 
 Galería de arte 3D para parejas, pensada para el teléfono: un pasillo de museo que se recorre en primera persona con sus propias fotografías.
 

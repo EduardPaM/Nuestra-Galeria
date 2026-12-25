@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nuestra galería</title>
+<title>K&amp;E</title>
+<meta name="application-name" content="K&amp;E">
 <meta name="description" content="Galería de arte 3D para parejas: un pasillo de museo con sus propias fotografías.">
 <meta name="theme-color" content="#160a0e">
 <meta name="robots" content="noindex">
@@ -12,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Galería">
+<meta name="apple-mobile-web-app-title" content="K&amp;E">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -444,7 +445,7 @@ body.busy #brand,body.busy #joy,body.busy #bar{display:none}
   </div>
   <form class="box" id="acceso" autocomplete="off">
     <div class="late" aria-hidden="true"><u></u><u></u><b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cor"/></svg></b></div>
-    <h2 id="aTit">Nuestra galería</h2>
+    <h2 id="aTit">K&amp;E</h2>
     <p id="aTxt">Escribe el código de su galería para ver sus fotos, su música y su sala.</p>
     <label for="aCod" id="aCodL">Código</label>
     <input type="text" id="aCod" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -2252,7 +2253,6 @@ $('prompt').onclick = () => nearSlot >= 0 && openView(nearSlot);
 function updateHud() {
   $('hTitle').textContent = S.title; $('hNames').textContent = S.names;
   $('lTitle').textContent = S.title; $('lNames').textContent = S.names;
-  document.title = S.title;
 }
 function setChip(t) { $('rWhere').textContent = t + '.'; }
 
@@ -2894,7 +2894,7 @@ boot();
 /* ---------------- Entrar con el código de la galería ---------------- */
 async function acceso() {
   const lk = $('lock'), nueva = { v: false }; lk.classList.add('entra');
-  const pinta = () => { const v = nueva.v; $('aTit').textContent = v ? 'Galería nueva' : 'Nuestra galería'; $('aNomW').hidden = !v; $('aErr').textContent = '';
+  const pinta = () => { const v = nueva.v; $('aTit').textContent = v ? 'Galería nueva' : 'K&E'; $('aNomW').hidden = !v; $('aErr').textContent = '';
     $('aTxt').textContent = v ? 'Este será el código para entrar desde cualquier teléfono. Anótalo y compártelo solo con tu pareja: no se puede recuperar.' : 'Escribe el código de su galería para ver sus fotos, su música y su sala.';
     $('aCodL').textContent = v ? 'Código (puedes cambiarlo; mínimo 8 letras o números)' : 'Código'; $('aCod').value = v ? nube.sugerir() : ''; $('aIr').firstChild.textContent = v ? 'Crear la galería' : 'Entrar'; $('aOtra').firstChild.textContent = v ? 'Ya tengo un código' : 'Crear una galería nueva'; };
   $('aOtra').onclick = () => { nueva.v = !nueva.v; pinta(); }; pinta();
